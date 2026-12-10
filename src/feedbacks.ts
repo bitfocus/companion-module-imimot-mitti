@@ -184,7 +184,9 @@ export function getFeedbacks(self: MittiInstance): CompanionFeedbackDefinitions<
 				options: [cueIDOption],
 				callback: (feedback) => {
 					const cueID = conformCueID(feedback.options.cueID)
-					return Number(self.cues[cueID]?.[field]) > 0
+					// Mitti reports cue settings for the current/previous/next cue, but not for the selected one
+					const cue = cueID === 'selected' ? String(self.states.selectedCueID ?? '') : cueID
+					return Number(self.cues[cue]?.[field]) > 0
 				},
 			})),
 			...mapFeedbacks(StateFlagFeedbacks, ({ state, ...text }) => ({

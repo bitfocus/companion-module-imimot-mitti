@@ -44,6 +44,12 @@ describe('conformCueID', () => {
 			expect(conformCueID(keyword)).toBe(keyword)
 		}
 	})
+
+	test('relative cue keywords are matched in any case and sent in lower case', () => {
+		expect(conformCueID('Current')).toBe('current')
+		expect(conformCueID(' SELECTED ')).toBe('selected')
+		expect(conformCueID('Next')).toBe('next')
+	})
 })
 
 test('playlistCueIDs skips the current/previous/next entries, cue 0 and unnamed cues', () => {

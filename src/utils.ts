@@ -49,11 +49,10 @@ export function nameByGroup<TId extends string, TDefinitions extends Partial<Rec
 	return definitions
 }
 
-export function conformCueID(cueID: string): string {
-	let cue = String(cueID ?? '').trim()
+// Mitti only knows the relative cue keywords in lower case, so `Current` must not become cue `CURREN`
+const CUE_KEYWORDS = /^(current|selected|previous|next|all)$/i
 
-	if (!cue.match(/^(current|selected|previous|next|all)$/)) {
-		cue = cue.toUpperCase().slice(0, 6)
-	}
-	return cue
+export function conformCueID(cueID: string): string {
+	const cue = String(cueID ?? '').trim()
+	return CUE_KEYWORDS.test(cue) ? cue.toLowerCase() : cue.toUpperCase().slice(0, 6)
 }

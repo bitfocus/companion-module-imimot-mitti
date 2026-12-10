@@ -169,6 +169,24 @@ describe('feedbacks', () => {
 			expect(matched).toBe(true)
 		},
 	)
+
+	test('cue setting feedbacks follow the selected cue', async () => {
+		const fake = withPlaylist()
+		fake.cues['1'].toggleLoop = 1
+		const definition = getFeedbacks(asInstance(fake)).cueLoopStatus
+		if (!definition) throw new Error('Missing feedback definition')
+		const loopOn = async (cueID: string): Promise<unknown> =>
+			Reflect.apply(definition.callback, undefined, [{ options: { cueID } }])
+
+		expect(await loopOn('selected')).toBe(false)
+		fake.states = { selectedCueID: '1' }
+		expect(await loopOn('selected')).toBe(true)
+		expect(await loopOn('Selected')).toBe(true)
+		fake.states = { selectedCueID: 'AB12' }
+		expect(await loopOn('selected')).toBe(false)
+		fake.states = { selectedCueID: '-' }
+		expect(await loopOn('selected')).toBe(false)
+	})
 })
 
 describe('variables', () => {
@@ -193,6 +211,14 @@ describe('actions', () => {
 		void (definition.callback as (event: { options: Record<string, unknown> }) => void)({ options })
 		return fake
 	}
+
+	test('every text field of an action accepts variables', () => {
+		for (const [actionId, definition] of Object.entries(getActions(asInstance(createFakeInstance())))) {
+			for (const option of (definition && definition.options) || []) {
+				if (option.type === 'textinput') expect(option.useVariables, `${actionId}.${option.id}`).toBe(true)
+			}
+		}
+	})
 
 	test('cue actions target the conformed cue ID', () => {
 		const fake = run('jump_cue', { cuenumber: 'ab12' })
