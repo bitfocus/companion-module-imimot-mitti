@@ -35,6 +35,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Variable: `cueTimeElapsed` showed the minutes in place of the hours for cues longer than one hour
 - Variable: `currentCueName` could be overwritten by the current cue's volume
 - Presets: Play Cue by ID no longer lists the "current", "previous" and "next" cues
+- Cue keywords such as "Current" or "Next" are no longer case-sensitive, and are no longer sent as a cue ID like "CURREN"
+- Feedback: Cue setting feedbacks (Loop Enabled, Fade In Enabled…) now work with the "selected" cue, and update when the selection changes
+- Feedback: Cue setting feedbacks for the "previous" and "next" cues now update when Mitti reports a change
+- Actions: Position and Crop fields now accept variables, like the other text fields
 
 ## [3.10.2] - 2025-12-07
 

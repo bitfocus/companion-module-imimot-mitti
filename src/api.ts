@@ -514,7 +514,8 @@ export class MittiApi {
 			case 'selectedCueID':
 				this.self.states.selectedCueID = value
 				this.setVariables({ selectedCueID: displayValue(value) })
-				this.checkFeedbacks('selectedCueID')
+				// Cue setting feedbacks for the `selected` cue now point at another cue
+				this.checkFeedbacks('selectedCueID', ...CueToggleFeedbackIds.values())
 				break
 			case 'cueTimeLeft':
 			case 'cueTimeElapsed':
@@ -612,6 +613,11 @@ export class MittiApi {
 		} else if (cue === 'previous' || cue === 'next') {
 			this.self.cues[cue] ??= createRecord()
 			this.self.cues[cue][param] = value
+
+			const feedbackId = CueToggleFeedbackIds.get(param)
+			if (feedbackId) {
+				this.checkFeedbacks(feedbackId)
+			}
 		} else if (param === 'deleted') {
 			// Mitti can repeat `deleted`, so it must never create a cue
 			if (this.self.cues[cue]) this.removeCues([cue])
