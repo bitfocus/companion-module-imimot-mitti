@@ -86,7 +86,8 @@ const CueStateActions = {
 const StateActions = {
 	playlistLoop: { name: 'Loop', commands: { toggle: 'toggleLoop', on: 'loopOn', off: 'loopOff' } },
 	playlistTransition: {
-		name: 'Transition on Play',
+		name: 'Transition on Play (Mitti 2 only)',
+		description: 'Mitti 3 removed this command, as transitions are now set per cue',
 		commands: { toggle: 'toggleTransitionOnPlay', on: 'transitionOnPlayOn', off: 'transitionOnPlayOff' },
 	},
 	videoOutputs: {
@@ -103,6 +104,12 @@ const StateActions = {
 	fullscreen: {
 		name: 'Fullscreen',
 		commands: { toggle: 'toggleFullscreen', on: 'fullscreenOn', off: 'fullscreenOff' },
+	},
+	audioCountdown: {
+		name: 'Audio Countdown (Mitti 3 only)',
+		description: 'Mutes or unmutes the spoken countdown before the end of a cue. Requires Mitti 3.0.3',
+		commands: { toggle: 'toggleAudioCountdown', on: 'unmuteAudioCountdown', off: 'muteAudioCountdown' },
+		labels: Mute,
 	},
 } as const satisfies Record<string, StateAction>
 
@@ -211,7 +218,7 @@ const ActionGroups: DefinitionGroups<ActionId> = [
 		['opacity', 'brightness', 'contrast', 'saturation', 'vibrance', 'hue', 'rotation', 'scale', 'position', 'crop'],
 	],
 	['Playlist', ['playlistLoop', 'playlistTransition']],
-	['Outputs', ['videoOutputs', 'audioOutputs', 'fullscreen', 'mainFader']],
+	['Outputs', ['videoOutputs', 'audioOutputs', 'audioCountdown', 'fullscreen', 'mainFader']],
 	['Utility', ['resendOSCFeedback']],
 ]
 

@@ -209,6 +209,7 @@ describe('actions', () => {
 		],
 		['playlistLoop', {}, ['/mitti/toggleLoop', '/mitti/loopOn', '/mitti/loopOff']],
 		['audioOutputs', {}, ['/mitti/toggleAudio', '/mitti/unmuteAudio', '/mitti/muteAudio']],
+		['audioCountdown', {}, ['/mitti/toggleAudioCountdown', '/mitti/unmuteAudioCountdown', '/mitti/muteAudioCountdown']],
 	])('%s sends the command for each state, and nothing for an unknown one', (actionId, options, addresses) => {
 		const sent = ['toggle', 'on', 'off'].map((state) => run(actionId, { ...options, state }).oscSend.mock.calls[0][2])
 		expect(sent).toEqual(addresses)
@@ -226,6 +227,12 @@ describe('actions', () => {
 		expect(names.get('play')).toBe('Transport - Play')
 		expect(names.get('cueLoop')).toBe('Cue Settings - Loop')
 		expect(names.get('playlistLoop')).toBe('Playlist - Loop')
+	})
+
+	test('actions for a single Mitti version say so in their name', () => {
+		const names = groupedNames(getActions(asInstance(createFakeInstance())), ActionGroupOrder)
+		expect(names.get('playlistTransition')).toBe('Playlist - Transition on Play (Mitti 2 only)')
+		expect(names.get('audioCountdown')).toBe('Outputs - Audio Countdown (Mitti 3 only)')
 	})
 
 	test.each([

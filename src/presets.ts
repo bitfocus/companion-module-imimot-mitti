@@ -50,6 +50,8 @@ const CurrentCueStatusVariables = new Map<string, string>([
 	['cueTransitionStatus', 'currentCueTransition'],
 ])
 
+const MuteSettings = new Set(['Cue Audio', 'Audio Countdown'])
+
 function settingButtons({
 	ids,
 	name,
@@ -69,6 +71,8 @@ function settingButtons({
 	const statusVariable = on && CurrentCueStatusVariables.get(on.feedbackId)
 	const toggleFeedbacks = on ? [on] : []
 	if (statusOnly && off) toggleFeedbacks.push(off)
+	// Mitti calls these on / off states unmute / mute
+	const mute = MuteSettings.has(name)
 	return {
 		...(ids.toggle
 			? {
@@ -81,14 +85,14 @@ function settingButtons({
 				}
 			: {}),
 		[ids.on]: button({
-			name: name === 'Cue Audio' ? 'Unmute Cue Audio' : `${name} On`,
-			lines: [subject.join(' '), name === 'Cue Audio' ? 'Unmute' : 'Set On'],
+			name: mute ? `Unmute ${name}` : `${name} On`,
+			lines: [subject.join(' '), mute ? 'Unmute' : 'Set On'],
 			down: [down('on')],
 			feedbacks: on && !statusOnly ? [on] : [],
 		}),
 		[ids.off]: button({
-			name: name === 'Cue Audio' ? 'Mute Cue Audio' : `${name} Off`,
-			lines: [subject.join(' '), name === 'Cue Audio' ? 'Mute' : 'Set Off'],
+			name: mute ? `Mute ${name}` : `${name} Off`,
+			lines: [subject.join(' '), mute ? 'Mute' : 'Set Off'],
 			down: [down('off')],
 			feedbacks: off && !statusOnly ? [off] : [],
 		}),
@@ -642,7 +646,7 @@ const PlaylistSetupSection: PresetSection = {
 		},
 		{
 			id: 'playlistTransitionOnPlay',
-			name: 'Transition on Play',
+			name: 'Transition on Play (Mitti 2 only)',
 			presets: {
 				...settingButtons({
 					ids: { toggle: 'toggleTransitionOnPlay', on: 'transitionOnPlayOn', off: 'transitionOnPlayOff' },
@@ -715,6 +719,21 @@ const OutputsSection: PresetSection = {
 					action: 'fullscreen',
 					forCurrentCue: false,
 					// Mitti doesn't report whether it is fullscreen
+					state: null,
+				}),
+			},
+		},
+		{
+			id: 'audioCountdown',
+			name: 'Audio Countdown (Mitti 3 only)',
+			presets: {
+				...settingButtons({
+					ids: { toggle: 'toggleAudioCountdown', on: 'unmuteAudioCountdown', off: 'muteAudioCountdown' },
+					name: 'Audio Countdown',
+					subject: ['Countdown'],
+					action: 'audioCountdown',
+					forCurrentCue: false,
+					// Mitti's documentation names no feedback for the audio countdown
 					state: null,
 				}),
 			},

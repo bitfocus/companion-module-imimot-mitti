@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Variables: `cueTimeLeft_total_seconds`, `cueTimeElapsed_total_seconds` and `currentCueTRT_total_seconds` expose the total seconds for calculations and progress displays
+- Action and presets: Audio Countdown (Mitti 3 only) mutes, unmutes or toggles Mitti's spoken countdown. Requires Mitti 3.0.3
 
 ### Changed
 
@@ -22,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Variable: `currentCueAudio` now reports "Muted" / "Unmuted" instead of "Off" / "On"
 - Variable and feedback updates from Mitti are now batched, and unchanged values are no longer resent
 - Module rewritten in TypeScript
+- Action and presets: Transition on Play is now marked "Mitti 2 only", as Mitti 3 removed the command and sets transitions per cue
 
 ### Fixed
 
