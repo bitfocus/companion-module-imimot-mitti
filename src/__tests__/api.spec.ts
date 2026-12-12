@@ -213,6 +213,35 @@ describe('current cue messages', () => {
 		expect(feedbacksChecked(fake)).toEqual(['cueLoopStatus'])
 	})
 
+	test.each(['previous', 'next'])('%s cue toggles recheck the feedbacks too', async (cue) => {
+		receive(api, `/mitti/${cue}/toggleLoop`, 1)
+		receive(api, `/mitti/${cue}/cueName`, 'Next Film')
+		await flush()
+
+		expect(fake.cues[cue]).toEqual({ toggleLoop: 1, cueName: 'Next Film' })
+		expect(feedbacksChecked(fake)).toEqual(['cueLoopStatus'])
+		expect(variablesSet(fake)).toEqual({})
+	})
+
+	test('a new selection rechecks the cue setting feedbacks', async () => {
+		receive(api, '/mitti/selectedCueID', '2')
+		await flush()
+
+		expect(feedbacksChecked(fake)).toEqual(
+			[
+				'selectedCueID',
+				'cueAudioStatus',
+				'cueFadeInStatus',
+				'cueFadeOutStatus',
+				'cueGotoStatus',
+				'cueLoopStatus',
+				'cuePauseAtBeginningStatus',
+				'cuePauseAtEndStatus',
+				'cueTransitionStatus',
+			].sort(),
+		)
+	})
+
 	test('volume is rounded and remembered for the adjust volume action', async () => {
 		receive(api, '/mitti/current/volumeAsDecibels', -3.6811299324035645)
 		await flush()

@@ -527,11 +527,13 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						type: 'textinput',
 						label: 'Position X (pixels, optional)',
 						id: 'valueX',
+						useVariables: true,
 					},
 					{
 						type: 'textinput',
 						label: 'Position Y (pixels, optional)',
 						id: 'valueY',
+						useVariables: true,
 					},
 				],
 				callback: (action) => {
@@ -546,21 +548,25 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						type: 'textinput',
 						label: 'Crop Left (pixels, optional)',
 						id: 'valueLeft',
+						useVariables: true,
 					},
 					{
 						type: 'textinput',
 						label: 'Crop Right (pixels, optional)',
 						id: 'valueRight',
+						useVariables: true,
 					},
 					{
 						type: 'textinput',
 						label: 'Crop Top (pixels, optional)',
 						id: 'valueTop',
+						useVariables: true,
 					},
 					{
 						type: 'textinput',
 						label: 'Crop Bottom (pixels, optional)',
 						id: 'valueBottom',
+						useVariables: true,
 					},
 				],
 				callback: (action) => {
