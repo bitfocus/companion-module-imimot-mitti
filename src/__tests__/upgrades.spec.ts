@@ -107,3 +107,20 @@ describe('v4.0.0 merged On / Off / Toggle actions', () => {
 		expect(v4_0_0(context, props(null, actions)).updatedActions).toEqual([])
 	})
 })
+
+describe('v4.0.0 jump force cut', () => {
+	test('jump actions get force cut only where it is missing', () => {
+		const actions = [
+			action('jump_cue', { cuenumber: plain('3') }),
+			action('jump_next', {}),
+			action('jump_prev', { forceCut: plain(true) }),
+		]
+		const result = v4_0_0(context, props(null, actions))
+
+		expect(result.updatedActions.map(({ actionId, options }) => [actionId, options.forceCut])).toEqual([
+			['jump_cue', plain(false)],
+			['jump_next', plain(false)],
+		])
+		expect(v4_0_0(context, props(null, actions)).updatedActions).toEqual([])
+	})
+})

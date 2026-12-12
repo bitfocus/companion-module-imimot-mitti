@@ -1,6 +1,7 @@
 import type {
 	CompanionActionDefinition,
 	CompanionActionDefinitions,
+	CompanionInputFieldCheckbox,
 	CompanionInputFieldDropdown,
 	CompanionInputFieldNumber,
 	CompanionInputFieldTextInput,
@@ -26,9 +27,7 @@ const SimpleActions = {
 	stop: { name: 'Pause', command: 'stop' },
 	panic: { name: 'Panic', command: 'panic' },
 	rewind: { name: 'Rewind', command: 'rewind' },
-	jump_prev: { name: 'Jump to Previous Cue', command: 'jumpToPrevCue' },
-	jump_next: { name: 'Jump to Next Cue', command: 'jumpToNextCue' },
-	jump_selected: { name: 'Jump to Selected Cue', command: 'jumpToSelectedCue' },
+	// `previous/select` and `next/select` move from the current cue rather than the selected one
 	select_prev: { name: 'Select Previous Cue', command: 'selectPrevCue' },
 	select_next: { name: 'Select Next Cue', command: 'selectNextCue' },
 	resendOSCFeedback: { name: 'Resend OSC Feedback', command: 'resendOSCFeedback' },
@@ -44,9 +43,55 @@ const SimpleActions = {
 	},
 } as const satisfies Record<string, CommandAction>
 
+interface ForceCutAction extends CommandAction {
+	forceCutCommand: string
+}
+
+// Actions with only a Force Cut option, which sends `forceCutCommand` instead of `command`.
+// Imimot prefers the cue-level `<cue>/<command>` form over the older master commands
+const ForceCutActions = {
+	// Mitti 2 has no `selected/playForceCut`
+	play_select: { name: 'Play Selected Cue', command: 'selected/play', forceCutCommand: 'playSelectedCueForceCut' },
+	loadSelectedCue: {
+		name: 'Load Selected Cue',
+		description: 'Requires Mitti 3.0.0',
+		command: 'selected/load',
+		forceCutCommand: 'selected/loadForceCut',
+	},
+	loadNextCue: {
+		name: 'Load Next Cue',
+		description: 'Requires Mitti 3.0.0',
+		command: 'next/load',
+		forceCutCommand: 'next/loadForceCut',
+	},
+	loadPrevCue: {
+		name: 'Load Previous Cue',
+		description: 'Requires Mitti 3.0.0',
+		command: 'previous/load',
+		forceCutCommand: 'previous/loadForceCut',
+	},
+	jump_prev: {
+		name: 'Jump to Previous Cue',
+		description: 'Force Cut requires Mitti 3.0.0',
+		command: 'previous/jump',
+		forceCutCommand: 'previous/jumpForceCut',
+	},
+	jump_next: {
+		name: 'Jump to Next Cue',
+		description: 'Force Cut requires Mitti 3.0.0',
+		command: 'next/jump',
+		forceCutCommand: 'next/jumpForceCut',
+	},
+	jump_selected: {
+		name: 'Jump to Selected Cue',
+		description: 'Force Cut requires Mitti 3.0.0',
+		command: 'selected/jump',
+		forceCutCommand: 'selected/jumpForceCut',
+	},
+} as const satisfies Record<string, ForceCutAction>
+
 // Actions that send `<cue>/<command>` for the chosen cue
 const CueActions = {
-	jump_cue: { name: 'Jump to Cue', command: 'jump' },
 	select_cue: { name: 'Select Cue', command: 'select' },
 } as const satisfies Record<string, CommandAction>
 
@@ -87,6 +132,7 @@ const StateActions = {
 	playlistLoop: { name: 'Loop', commands: { toggle: 'toggleLoop', on: 'loopOn', off: 'loopOff' } },
 	playlistTransition: {
 		name: 'Transition on Play',
+		description: 'Not available in Mitti 3, which sets transitions per cue',
 		commands: { toggle: 'toggleTransitionOnPlay', on: 'transitionOnPlayOn', off: 'transitionOnPlayOff' },
 	},
 	videoOutputs: {
@@ -100,13 +146,37 @@ const StateActions = {
 		commands: { toggle: 'toggleAudio', on: 'unmuteAudio', off: 'muteAudio' },
 		labels: Mute,
 	},
+	audioCountdown: {
+		name: 'Audio Countdown',
+		description: 'Requires Mitti 3.0.3',
+		commands: { toggle: 'toggleAudioCountdown', on: 'unmuteAudioCountdown', off: 'muteAudioCountdown' },
+		labels: Mute,
+	},
 	fullscreen: {
 		name: 'Fullscreen',
 		commands: { toggle: 'toggleFullscreen', on: 'fullscreenOn', off: 'fullscreenOff' },
 	},
 } as const satisfies Record<string, StateAction>
 
-export type StateActionId = keyof typeof CueStateActions | keyof typeof StateActions
+interface CueSettingAction {
+	name: string
+	description?: string
+	// Mitti sets these to 1 / 0 with this command, and reports them on the same address
+	field: string
+}
+
+// Cue settings without toggle or on / off commands, so a toggle sends the opposite of the reported setting
+const CueSettingActions = {
+	cuePreservePitch: {
+		name: 'Preserve Pitch',
+		description: 'Keeps the pitch of the audio when the cue plays at another speed. Requires Mitti 3.0.0',
+		field: 'preservePitch',
+	},
+	cueFlipH: { name: 'Flip Horizontally', description: 'Requires Mitti 3.0.0', field: 'flipH' },
+	cueFlipV: { name: 'Flip Vertically', description: 'Requires Mitti 3.0.0', field: 'flipV' },
+} as const satisfies Record<string, CueSettingAction>
+
+export type StateActionId = keyof typeof CueStateActions | keyof typeof StateActions | keyof typeof CueSettingActions
 
 // Actions that send `<cue>/<command>` with a numeric value
 const CueValueActions = {
@@ -157,14 +227,20 @@ const GotoEndSeconds = ['30', '20', '10'] as const
 
 export type ActionsSchema = { [K in keyof typeof SimpleActions]: { options: NoOptions } } & {
 	[K in keyof typeof CueActions]: { options: CueOptions }
-} & { [K in keyof typeof CueStateActions]: { options: CueOptions & StateOptions } } & {
+} & {
+	[K in keyof typeof CueStateActions | keyof typeof CueSettingActions]: { options: CueOptions & StateOptions }
+} & {
 	[K in keyof typeof StateActions]: { options: StateOptions }
 } & { [K in keyof typeof CueValueActions]: { options: CueOptions & { value: number } } } & {
-	play_select: { options: ForceCutOptions }
+	[K in keyof typeof ForceCutActions]: { options: ForceCutOptions }
+} & {
+	jump_cue: { options: CueOptions & ForceCutOptions }
 	jumpCueName: { options: { string: string } }
 	play_cue: { options: CueOptions & ForceCutOptions }
 	playCueIndex: { options: { index: number } & ForceCutOptions }
 	playCueName: { options: { string: string } & ForceCutOptions }
+	loadCueID: { options: CueOptions & ForceCutOptions }
+	loadCueName: { options: { string: string } & ForceCutOptions }
 	setGotoToCueID: { options: CueOptions & { gotoCue: string } }
 	scale: { options: CueOptions & { value: number; splitScale: boolean; valueH: number; valueV: number } }
 	position: { options: CueOptions & { valueX: string; valueY: string } }
@@ -183,7 +259,22 @@ type ActionId = keyof ActionsSchema
 const ActionGroups: DefinitionGroups<ActionId> = [
 	[
 		'Transport',
-		['play', 'toggle_play', 'stop', 'rewind', 'panic', 'play_select', 'play_cue', 'playCueIndex', 'playCueName'],
+		[
+			'play',
+			'toggle_play',
+			'stop',
+			'rewind',
+			'panic',
+			'play_select',
+			'play_cue',
+			'playCueIndex',
+			'playCueName',
+			'loadSelectedCue',
+			'loadNextCue',
+			'loadPrevCue',
+			'loadCueID',
+			'loadCueName',
+		],
 	],
 	[
 		'Navigate',
@@ -205,13 +296,26 @@ const ActionGroups: DefinitionGroups<ActionId> = [
 			'cueVideoFx',
 		],
 	],
-	['Cue Volume & Speed', ['volume', 'adjustVolume', 'playbackSpeed', 'adjustPlaybackSpeed']],
+	['Cue Volume & Speed', ['volume', 'adjustVolume', 'playbackSpeed', 'adjustPlaybackSpeed', 'cuePreservePitch']],
 	[
 		'Cue Image',
-		['opacity', 'brightness', 'contrast', 'saturation', 'vibrance', 'hue', 'rotation', 'scale', 'position', 'crop'],
+		[
+			'opacity',
+			'brightness',
+			'contrast',
+			'saturation',
+			'vibrance',
+			'hue',
+			'rotation',
+			'scale',
+			'position',
+			'crop',
+			'cueFlipH',
+			'cueFlipV',
+		],
 	],
 	['Playlist', ['playlistLoop', 'playlistTransition']],
-	['Outputs', ['videoOutputs', 'audioOutputs', 'fullscreen', 'mainFader']],
+	['Outputs', ['videoOutputs', 'audioOutputs', 'audioCountdown', 'fullscreen', 'mainFader']],
 	['Utility', ['resendOSCFeedback']],
 ]
 
@@ -233,6 +337,20 @@ function stateOption(labels: { on: string; off: string } | undefined): Companion
 
 function stateCommand(commands: StateAction['commands'], state: string): string | undefined {
 	return Object.hasOwn(commands, state) ? commands[state as keyof StateAction['commands']] : undefined
+}
+
+const forceCutOption: CompanionInputFieldCheckbox<'forceCut'> = {
+	type: 'checkbox',
+	label: 'Force Cut',
+	tooltip: 'Use an instant cut, regardless of whether a transition is enabled',
+	id: 'forceCut',
+	default: false,
+}
+
+// The setting reported for the cue an action targets, where Mitti reports one
+function reportedCueSetting(self: MittiInstance, cue: string, field: string): boolean {
+	const cueID = cue === 'selected' ? String(self.states.selectedCueID ?? '') : cue
+	return Number(self.cues[cueID]?.[field]) > 0
 }
 
 const cueOption: CompanionInputFieldTextInput<'cuenumber'> = {
@@ -288,6 +406,13 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					self.api.sendCommand(command)
 				},
 			})),
+			...mapActions(ForceCutActions, ({ command, forceCutCommand, ...definition }: ForceCutAction) => ({
+				...definition,
+				options: [forceCutOption],
+				callback: (action) => {
+					self.api.sendCommand(action.options.forceCut ? forceCutCommand : command)
+				},
+			})),
 			...mapActions(CueActions, ({ command, ...definition }) => ({
 				...definition,
 				options: [cueOption],
@@ -308,6 +433,17 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					self.api.requestStateRefresh()
 				},
 			})),
+			...mapActions(CueSettingActions, ({ field, ...definition }: CueSettingAction) => ({
+				...definition,
+				options: [cueOption, stateOption(undefined)],
+				callback: (action) => {
+					const cueID = conformCueID(action.options.cuenumber)
+					const { state } = action.options
+					if (!cueID || (state !== 'toggle' && state !== 'on' && state !== 'off')) return
+					const on = state === 'toggle' ? !reportedCueSetting(self, cueID, field) : state === 'on'
+					self.api.sendValue(`${cueID}/${field}`, on ? 1 : 0, 'i')
+				},
+			})),
 			...mapActions(StateActions, ({ commands, labels, ...definition }: StateAction) => ({
 				...definition,
 				options: [stateOption(labels)],
@@ -326,23 +462,14 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					self.api.requestStateRefresh()
 				},
 			})),
-			play_select: {
-				name: 'Play Selected Cue',
-				options: [
-					{
-						type: 'checkbox',
-						label: 'Force Cut',
-						tooltip: 'Plays cue with an instant cut, regardless of whether a transition is enabled',
-						id: 'forceCut',
-						default: false,
-					},
-				],
+			jump_cue: {
+				name: 'Jump to Cue',
+				description: 'Force Cut requires Mitti 3.0.0',
+				options: [cueOption, forceCutOption],
 				callback: (action) => {
-					if (action.options.forceCut) {
-						self.api.sendCommand('playSelectedCueForceCut')
-					} else {
-						self.api.sendCommand('playSelectedCue')
-					}
+					const cueID = conformCueID(action.options.cuenumber)
+					if (!cueID) return
+					self.api.sendCommand(`${cueID}/${action.options.forceCut ? 'jumpForceCut' : 'jump'}`)
 				},
 			},
 			jumpCueName: {
@@ -371,21 +498,16 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						id: 'cuenumber',
 						default: '1',
 					},
-					{
-						type: 'checkbox',
-						label: 'Force Cut',
-						tooltip: 'Plays cue with an instant cut, regardless of whether a transition is enabled',
-						id: 'forceCut',
-						default: false,
-					},
+					forceCutOption,
 				],
 				callback: (action) => {
 					const cueID = conformCueID(action.options.cuenumber)
 					if (!cueID) return
+					// Mitti 2 has no `<cue>/playForceCut`
 					if (action.options.forceCut) {
-						self.api.sendValue(`playCueWithCueIDForceCut`, cueID, 's')
+						self.api.sendValue('playCueWithCueIDForceCut', cueID, 's')
 					} else {
-						self.api.sendValue(`playCueWithCueID`, cueID, 's')
+						self.api.sendCommand(`${cueID}/play`)
 					}
 				},
 			},
@@ -401,13 +523,7 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						max: 999,
 						asInteger: true,
 					},
-					{
-						type: 'checkbox',
-						label: 'Force Cut',
-						tooltip: 'Plays cue with an instant cut, regardless of whether a transition is enabled',
-						id: 'forceCut',
-						default: false,
-					},
+					forceCutOption,
 				],
 				callback: (action) => {
 					const index = action.options.index
@@ -431,13 +547,7 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						label: 'Cue Name',
 						id: 'string',
 					},
-					{
-						type: 'checkbox',
-						label: 'Force Cut',
-						tooltip: 'Plays cue with an instant cut, regardless of whether a transition is enabled',
-						id: 'forceCut',
-						default: false,
-					},
+					forceCutOption,
 				],
 				callback: (action) => {
 					const value = action.options.string
@@ -447,6 +557,43 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					} else {
 						self.api.sendValue('playCueWithName', value, 's')
 					}
+				},
+			},
+			loadCueID: {
+				name: 'Load Cue by Number / ID',
+				description: 'Requires Mitti 3.0.0',
+				options: [
+					{
+						type: 'textinput',
+						useVariables: true,
+						label: 'Cue number or ID',
+						id: 'cuenumber',
+						default: '1',
+					},
+					forceCutOption,
+				],
+				callback: (action) => {
+					const cueID = conformCueID(action.options.cuenumber)
+					if (!cueID) return
+					self.api.sendCommand(`${cueID}/${action.options.forceCut ? 'loadForceCut' : 'load'}`)
+				},
+			},
+			loadCueName: {
+				name: 'Load Cue by Name',
+				description: 'Requires Mitti 3.0.0',
+				options: [
+					{
+						type: 'textinput',
+						useVariables: true,
+						label: 'Cue Name',
+						id: 'string',
+					},
+					forceCutOption,
+				],
+				callback: (action) => {
+					const value = action.options.string
+					if (!value?.trim()) return
+					self.api.sendValue(action.options.forceCut ? 'loadCueWithNameForceCut' : 'loadCueWithName', value, 's')
 				},
 			},
 			setGotoToCueID: {

@@ -122,10 +122,21 @@ describe('player messages', () => {
 		receive(api, '/mitti/togglePlay', 0)
 		receive(api, '/mitti/toggleVideoOutputs', 1)
 		receive(api, '/mitti/toggleAudio', 0)
+		receive(api, '/mitti/toggleAudioCountdown', 1)
 		await flush()
 
-		expect(variablesSet(fake)).toEqual({ playStatus: 'Paused', video_outputs: 'Active', audio_outputs: 'Off' })
-		expect(fake.states).toMatchObject({ playing: 'Paused', videoOutputs: true, audioOutputs: false })
+		expect(variablesSet(fake)).toEqual({
+			playStatus: 'Paused',
+			video_outputs: 'Active',
+			audio_outputs: 'Off',
+			audio_countdown: 'Active',
+		})
+		expect(fake.states).toMatchObject({
+			playing: 'Paused',
+			videoOutputs: true,
+			audioOutputs: false,
+			audioCountdown: true,
+		})
 	})
 
 	test('the current cue volume does not overwrite the current cue name', async () => {
@@ -205,6 +216,20 @@ describe('current cue messages', () => {
 		})
 	})
 
+	test('Mitti 3 flip and preserve pitch settings become On / Off and recheck their feedbacks', async () => {
+		receive(api, '/mitti/current/flipH', 1)
+		receive(api, '/mitti/current/flipV', 0)
+		receive(api, '/mitti/current/preservePitch', 1)
+		await flush()
+
+		expect(variablesSet(fake)).toEqual({
+			currentCueFlipH: 'On',
+			currentCueFlipV: 'Off',
+			currentCuePreservePitch: 'On',
+		})
+		expect(feedbacksChecked(fake)).toEqual(['cueFlipHStatus', 'cueFlipVStatus', 'cuePreservePitchStatus'])
+	})
+
 	test('toggles recheck the feedbacks that presets point at the current cue', async () => {
 		receive(api, '/mitti/current/toggleLoop', 1)
 		await flush()
@@ -238,6 +263,9 @@ describe('current cue messages', () => {
 				'cuePauseAtBeginningStatus',
 				'cuePauseAtEndStatus',
 				'cueTransitionStatus',
+				'cuePreservePitchStatus',
+				'cueFlipHStatus',
+				'cueFlipVStatus',
 			].sort(),
 		)
 	})

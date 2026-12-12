@@ -110,6 +110,9 @@ const MergedActions: Record<string, [actionId: string, options: Record<string, s
 	goto_10: ['gotoEnd', { seconds: '10' }],
 }
 
+// Actions that gained a Force Cut option with Mitti 3.0.0
+const JumpActions = new Set(['jump_cue', 'jump_prev', 'jump_next', 'jump_selected'])
+
 const v4_0_0: CompanionStaticUpgradeScript<MittiConfig> = (_context, props) => {
 	const changes: CompanionStaticUpgradeResult<MittiConfig, undefined> = {
 		updatedConfig: null,
@@ -134,6 +137,9 @@ const v4_0_0: CompanionStaticUpgradeScript<MittiConfig> = (_context, props) => {
 			const [actionId, options] = MergedActions[action.actionId]
 			action.actionId = actionId
 			for (const [id, value] of Object.entries(options)) action.options[id] = { isExpression: false, value }
+			changes.updatedActions.push(action)
+		} else if (JumpActions.has(action.actionId) && !action.options.forceCut) {
+			action.options.forceCut = { isExpression: false, value: false }
 			changes.updatedActions.push(action)
 		}
 	}

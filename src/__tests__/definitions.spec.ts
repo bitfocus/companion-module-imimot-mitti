@@ -89,7 +89,7 @@ describe('presets', () => {
 		])
 		expect(feedbackOf('loopOn')).toEqual([])
 		expect(feedbackOf('loopOff')).toEqual([])
-		for (const id of ['videoOutputs', 'audioOutputs']) {
+		for (const id of ['videoOutputs', 'audioOutputs', 'audioCountdown']) {
 			const on = { feedbackId: id, options: {}, isInverted: false }
 			const off = { feedbackId: id, options: {}, isInverted: true }
 			expect(feedbackOf(`${id}Active`)).toEqual([on, off])
@@ -127,7 +127,7 @@ describe('presets', () => {
 		if (!group || typeof group === 'string' || group.type !== 'simple')
 			throw new Error('Missing Configure a Cue Target group')
 		expect(group.description).toContain('Current Value field for cue_target')
-		expect(group.presets).toHaveLength(5)
+		expect(group.presets).toHaveLength(7)
 		for (const id of group.presets) {
 			for (const variant of presetVariants(presets[id])) {
 				expect(variant.localVariables).toEqual([
@@ -234,10 +234,100 @@ describe('actions', () => {
 		],
 		['playlistLoop', {}, ['/mitti/toggleLoop', '/mitti/loopOn', '/mitti/loopOff']],
 		['audioOutputs', {}, ['/mitti/toggleAudio', '/mitti/unmuteAudio', '/mitti/muteAudio']],
+		['audioCountdown', {}, ['/mitti/toggleAudioCountdown', '/mitti/unmuteAudioCountdown', '/mitti/muteAudioCountdown']],
 	])('%s sends the command for each state, and nothing for an unknown one', (actionId, options, addresses) => {
 		const sent = ['toggle', 'on', 'off'].map((state) => run(actionId, { ...options, state }).oscSend.mock.calls[0][2])
 		expect(sent).toEqual(addresses)
 		expect(run(actionId, { ...options, state: 'sideways' }).oscSend).not.toHaveBeenCalled()
+	})
+
+	test('play cue by ID uses the cue-level play, and the master command for a force cut', () => {
+		expect(run('play_cue', { cuenumber: 'ab12', forceCut: false }).oscSend).toHaveBeenCalledWith(
+			'10.0.0.2',
+			51000,
+			'/mitti/AB12/play',
+			[],
+		)
+		expect(run('play_cue', { cuenumber: 'ab12', forceCut: true }).oscSend).toHaveBeenCalledWith(
+			'10.0.0.2',
+			51000,
+			'/mitti/playCueWithCueIDForceCut',
+			[{ type: 's', value: 'AB12' }],
+		)
+	})
+
+	test('load cue by name sends the name, with the force cut command when chosen', () => {
+		for (const [forceCut, address] of [
+			[false, '/mitti/loadCueWithName'],
+			[true, '/mitti/loadCueWithNameForceCut'],
+		] as const) {
+			expect(run('loadCueName', { string: 'Opening Film', forceCut }).oscSend).toHaveBeenCalledWith(
+				'10.0.0.2',
+				51000,
+				address,
+				[{ type: 's', value: 'Opening Film' }],
+			)
+		}
+	})
+
+	test.each([
+		['loadCueID', { cuenumber: 'ab12' }, '/mitti/AB12/load', '/mitti/AB12/loadForceCut'],
+		['loadSelectedCue', {}, '/mitti/selected/load', '/mitti/selected/loadForceCut'],
+		['loadNextCue', {}, '/mitti/next/load', '/mitti/next/loadForceCut'],
+		['loadPrevCue', {}, '/mitti/previous/load', '/mitti/previous/loadForceCut'],
+		['jump_cue', { cuenumber: 'ab12' }, '/mitti/AB12/jump', '/mitti/AB12/jumpForceCut'],
+		['jump_cue', { cuenumber: 'next' }, '/mitti/next/jump', '/mitti/next/jumpForceCut'],
+		['jump_prev', {}, '/mitti/previous/jump', '/mitti/previous/jumpForceCut'],
+		['jump_next', {}, '/mitti/next/jump', '/mitti/next/jumpForceCut'],
+		['jump_selected', {}, '/mitti/selected/jump', '/mitti/selected/jumpForceCut'],
+		['play_select', {}, '/mitti/selected/play', '/mitti/playSelectedCueForceCut'],
+	])('%s sends the force cut command only when chosen', (actionId, options, address, forceCutAddress) => {
+		expect(run(actionId, { ...options, forceCut: false }).oscSend).toHaveBeenCalledWith('10.0.0.2', 51000, address, [])
+		expect(run(actionId, { ...options, forceCut: true }).oscSend).toHaveBeenCalledWith(
+			'10.0.0.2',
+			51000,
+			forceCutAddress,
+			[],
+		)
+	})
+
+	describe('cue settings without toggle commands', () => {
+		function runWith(cues: Record<string, Record<string, number>>, options: Record<string, unknown>) {
+			const fake = createFakeInstance()
+			Object.assign(fake.cues, cues)
+			fake.states.selectedCueID = '2'
+			const self = asInstance(fake)
+			self.api = createApi(fake)
+			const definition = getActions(self).cueFlipH
+			if (!definition) throw new Error('No action cueFlipH')
+			void (definition.callback as (event: { options: Record<string, unknown> }) => void)({ options })
+			return fake.oscSend.mock.calls.map(([, , address, args]) => [address, args])
+		}
+
+		test('on / off send 1 / 0', () => {
+			expect(runWith({}, { cuenumber: 'ab12', state: 'on' })).toEqual([
+				['/mitti/AB12/flipH', [{ type: 'i', value: 1 }]],
+			])
+			expect(runWith({}, { cuenumber: 'ab12', state: 'off' })).toEqual([
+				['/mitti/AB12/flipH', [{ type: 'i', value: 0 }]],
+			])
+			expect(runWith({}, { cuenumber: 'ab12', state: 'sideways' })).toEqual([])
+		})
+
+		test('toggle sends the opposite of the setting Mitti reported for the cue', () => {
+			expect(runWith({ current: { flipH: 1 } }, { cuenumber: 'current', state: 'toggle' })).toEqual([
+				['/mitti/current/flipH', [{ type: 'i', value: 0 }]],
+			])
+			expect(runWith({ current: { flipH: 0 } }, { cuenumber: 'current', state: 'toggle' })).toEqual([
+				['/mitti/current/flipH', [{ type: 'i', value: 1 }]],
+			])
+			// The selected cue is looked up by its ID
+			expect(runWith({ 2: { flipH: 1 } }, { cuenumber: 'selected', state: 'toggle' })).toEqual([
+				['/mitti/selected/flipH', [{ type: 'i', value: 0 }]],
+			])
+			// An unreported setting is off
+			expect(runWith({}, { cuenumber: '3', state: 'toggle' })).toEqual([['/mitti/3/flipH', [{ type: 'i', value: 1 }]]])
+		})
 	})
 
 	test('goto end sends the chosen time, and nothing for an unknown one', () => {
@@ -254,10 +344,12 @@ describe('actions', () => {
 	})
 
 	test.each([
-		['play_cue', 'cuenumber', '/mitti/playCueWithCueID'],
+		['play_cue', 'cuenumber', '/mitti/AB12/play'],
 		['jump_cue', 'cuenumber', '/mitti/AB12/jump'],
 		['select_cue', 'cuenumber', '/mitti/AB12/select'],
 		['playCueName', 'string', '/mitti/playCueWithName'],
+		['loadCueID', 'cuenumber', '/mitti/AB12/load'],
+		['loadCueName', 'string', '/mitti/loadCueWithName'],
 		['jumpCueName', 'string', '/mitti/jumpToCueWithName'],
 	])('%s requires a nonblank cue target', (actionId, field, address) => {
 		expect(run(actionId, { [field]: '' }).oscSend).not.toHaveBeenCalled()

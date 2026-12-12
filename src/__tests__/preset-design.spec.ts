@@ -291,7 +291,7 @@ describe('preset state priority', () => {
 		expect(await resolvedBackground('currentCueTimeRemaining')).toBe(color)
 	})
 
-	test.each(['videoOutputs', 'audioOutputs'] as const)(
+	test.each(['videoOutputs', 'audioOutputs', 'audioCountdown'] as const)(
 		'only the %s status button uses blue or gray',
 		async (output) => {
 			for (const [enabled, background] of [
