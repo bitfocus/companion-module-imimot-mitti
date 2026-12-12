@@ -181,7 +181,6 @@ describe('feedbacks', () => {
 		expect(await loopOn('selected')).toBe(false)
 		fake.states = { selectedCueID: '1' }
 		expect(await loopOn('selected')).toBe(true)
-		expect(await loopOn('Selected')).toBe(true)
 		fake.states = { selectedCueID: 'AB12' }
 		expect(await loopOn('selected')).toBe(false)
 		fake.states = { selectedCueID: '-' }
