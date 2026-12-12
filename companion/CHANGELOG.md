@@ -56,6 +56,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Presets: Play Cue by ID no longer lists the "current", "previous" and "next" cues
 - Config: Changing the IP address to an invalid one now disconnects, instead of staying connected to the old address
 - Unexpected cue names from Mitti can no longer corrupt the module's state
+- Feedback: Cue setting feedbacks (Loop Enabled, Fade In Enabled…) now work with the "selected" cue, and update when the selection changes
+- Feedback: Cue setting feedbacks for the "previous" and "next" cues now update when Mitti reports a change
+- Actions: Position and Crop fields now accept variables, like the other text fields
 
 ## [3.10.2] - 2025-12-07
 
