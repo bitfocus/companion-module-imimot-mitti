@@ -379,9 +379,14 @@ function sendCueValues<TField extends string>(
 	const cue = conformCueID(options.cuenumber)
 	if (!cue) return
 	for (const [field, command] of Object.entries(commands) as [TField, string][]) {
-		const value = options[field]
-		if (value) self.api.sendValue(`${cue}/${command}`, value, 's')
+		const value = textValue(options[field])
+		if (value.trim()) self.api.sendValue(`${cue}/${command}`, value, 's')
 	}
+}
+
+// An expression can put a number, or nothing, into a text field; 0 is a value like any other
+function textValue(value: string | number | boolean | null | undefined): string {
+	return value === undefined || value === null ? '' : String(value)
 }
 
 function mapActions<
@@ -483,8 +488,8 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					},
 				],
 				callback: (action) => {
-					const value = action.options.string
-					if (!value?.trim()) return
+					const value = textValue(action.options.string)
+					if (!value.trim()) return
 					self.api.sendValue('jumpToCueWithName', value, 's')
 				},
 			},
@@ -550,8 +555,8 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					forceCutOption,
 				],
 				callback: (action) => {
-					const value = action.options.string
-					if (!value?.trim()) return
+					const value = textValue(action.options.string)
+					if (!value.trim()) return
 					if (action.options.forceCut) {
 						self.api.sendValue('playCueWithNameForceCut', value, 's')
 					} else {
@@ -591,8 +596,8 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					forceCutOption,
 				],
 				callback: (action) => {
-					const value = action.options.string
-					if (!value?.trim()) return
+					const value = textValue(action.options.string)
+					if (!value.trim()) return
 					self.api.sendValue(action.options.forceCut ? 'loadCueWithNameForceCut' : 'loadCueWithName', value, 's')
 				},
 			},
@@ -813,7 +818,9 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					},
 				],
 				callback: (action) => {
-					const currentValue = self.states.playhead ? self.states.playhead : 0
+					// Without a reported playhead, scrubbing from 0 would jump to the start of the playing cue
+					const currentValue = self.states.playhead
+					if (currentValue === undefined) return
 					let newValue = currentValue * 100 + action.options.value
 					newValue = newValue / 100
 

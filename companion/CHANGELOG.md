@@ -43,6 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Updates from Mitti are batched, and unchanged values are no longer resent
 - Module rewritten in TypeScript
 - Action and presets: Transition on Play notes that it isn't available in Mitti 3, which sets transitions per cue
+- Bonjour: The module now announces itself to Mitti as "Bitfocus-Mitti-Module" instead of "Companion-Mitti-Module". If Mitti's OSC/UDP Controls **Feedback To** was set to the old name, select the new one.
 
 ### Fixed
 
@@ -59,6 +60,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Feedback: Cue setting feedbacks (Loop Enabled, Fade In Enabled…) now work with the "selected" cue, and update when the selection changes
 - Feedback: Cue setting feedbacks for the "previous" and "next" cues now update when Mitti reports a change
 - Actions: Position and Crop fields now accept variables, like the other text fields
+- Action: Scrub by Percent no longer jumps to the start of the playing cue when Mitti hasn't reported the playhead yet, eg without OSC feedback
+- Config: An invalid IP address or feedback port now also clears the variables, feedbacks and cue presets of the previous connection
+- Actions: Text fields that receive a number from an expression no longer fail (Play / Jump / Load Cue by Name) or skip a value of 0 (Position, Crop)
 
 ## [3.10.2] - 2025-12-07
 

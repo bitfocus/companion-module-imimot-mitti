@@ -32,3 +32,29 @@ test('startup registers every preset dependency before publishing presets', asyn
 
 	expect(presets).toHaveBeenCalledOnce()
 })
+
+test('an invalid config drops everything the previous Mitti reported', async () => {
+	const fake = createFakeInstance()
+	Object.setPrototypeOf(fake, MittiInstance.prototype)
+	const self = asInstance(fake)
+	self.api = createApi(fake)
+	vi.spyOn(self, 'initOSC').mockResolvedValue()
+	vi.spyOn(self, 'setActionDefinitions').mockImplementation(() => {})
+	vi.spyOn(self, 'setFeedbackDefinitions').mockImplementation(() => {})
+	vi.spyOn(self, 'setVariableDefinitions').mockImplementation(() => {})
+	vi.spyOn(self, 'setPresetDefinitions').mockImplementation(() => {})
+	const recheck = vi.spyOn(self, 'checkAllFeedbacks').mockImplementation(() => {})
+	await self.init({ host: '10.0.0.2', feedbackPort: 51001 })
+	fake.cues['1'] = { cueName: 'Film A', toggleLoop: 1 }
+	fake.states = { currentCueName: 'Film A', playing: 'Playing', playhead: 0.5 }
+
+	await self.configUpdated({ host: 'not-an-ip', feedbackPort: 51001 })
+
+	expect(fake.cues).toEqual({})
+	expect(fake.states).toEqual({})
+	const cleared = fake.setVariableValues.mock.lastCall?.[0] as Record<string, unknown>
+	expect(cleared).toHaveProperty('currentCueName', undefined)
+	expect(cleared).toHaveProperty('playStatus', undefined)
+	expect(recheck).toHaveBeenCalled()
+	expect(fake.updateStatus).toHaveBeenLastCalledWith('bad_config', 'Unable to determine IP Address')
+})

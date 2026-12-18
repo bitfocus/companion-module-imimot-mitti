@@ -4,7 +4,7 @@ import { FeedbackGroupOrder, getFeedbacks } from '../feedbacks.js'
 import { getPresets, SIMPLE_TEXT_SIZE } from '../presets.js'
 import { ColorWhite } from '../utils.js'
 import { getCueVariableValues, getVariables } from '../variables.js'
-import { asInstance, createApi, createFakeInstance, presetVariants } from './helpers.js'
+import { asInstance, createApi, createFakeInstance, presetVariants, type FakeInstance } from './helpers.js'
 
 function withPlaylist() {
 	const fake = createFakeInstance()
@@ -201,8 +201,9 @@ describe('variables', () => {
 })
 
 describe('actions', () => {
-	function run(actionId: string, options: Record<string, unknown>) {
+	function run(actionId: string, options: Record<string, unknown>, states: FakeInstance['states'] = {}) {
 		const fake = createFakeInstance()
+		fake.states = states
 		const self = asInstance(fake)
 		self.api = createApi(fake)
 		const definition = getActions(self)[actionId as keyof ReturnType<typeof getActions>]
@@ -217,6 +218,34 @@ describe('actions', () => {
 				if (option.type === 'textinput') expect(option.useVariables, `${actionId}.${option.id}`).toBe(true)
 			}
 		}
+	})
+
+	test('scrub by percent needs a reported playhead, and stays within the cue', () => {
+		expect(run('playhead', { value: 1 }).oscSend).not.toHaveBeenCalled()
+
+		const sent = (playhead: number, value: number) =>
+			(run('playhead', { value }, { playhead }).oscSend.mock.calls[0][3] as { value: unknown }[])[0].value
+		expect(sent(0, 1)).toBe('0.01')
+		expect(sent(0.5, -10)).toBe('0.4')
+		expect(sent(0.95, 10)).toBe('1')
+		expect(sent(0.05, -10)).toBe('0')
+	})
+
+	test('text fields also take numbers, as an expression can return one', () => {
+		const sent = (actionId: string, options: Record<string, unknown>) =>
+			run(actionId, options).oscSend.mock.calls.map(([, , address, args]) => [
+				address,
+				...(args as { value: unknown }[]).map((arg) => arg.value),
+			])
+		expect(sent('crop', { cuenumber: 'current', valueLeft: 0 })).toEqual([['/mitti/current/cropLeftAsPixels', '0']])
+		expect(sent('position', { cuenumber: 'current', valueX: 120, valueY: '' })).toEqual([
+			['/mitti/current/posXAsPixels', '120'],
+		])
+		expect(sent('playCueName', { string: 5, forceCut: false })).toEqual([['/mitti/playCueWithName', '5']])
+		expect(sent('jumpCueName', { string: 5 })).toEqual([['/mitti/jumpToCueWithName', '5']])
+		expect(sent('jumpCueName', { string: undefined })).toEqual([])
+		expect(sent('playCueName', { string: '  ', forceCut: false })).toEqual([])
+		expect(sent('loadCueName', { string: 5, forceCut: false })).toEqual([['/mitti/loadCueWithName', '5']])
 	})
 
 	test('cue actions target the conformed cue ID', () => {
