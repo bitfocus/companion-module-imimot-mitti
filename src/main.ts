@@ -58,11 +58,24 @@ export default class MittiInstance extends InstanceBase<ModuleSchema> {
 
 		if (configError) {
 			await this.api.disconnect()
+			this.clearMittiState()
 			this.updateStatus(InstanceStatus.BadConfig, configError)
 		} else {
 			this.updateStatus(InstanceStatus.Connecting)
 			void this.initOSC()
 		}
+	}
+
+	// Once the connection is dropped, nothing reported by the previous Mitti is valid any more
+	private clearMittiState(): void {
+		this.cues = createRecord()
+		this.states = {}
+		this.initVariables()
+		this.initPresets()
+		const cleared: Partial<VariablesSchema> = {}
+		for (const id of Object.keys(getVariables(this))) cleared[id as keyof VariablesSchema] = undefined
+		this.setVariableValues(cleared)
+		this.checkAllFeedbacks()
 	}
 
 	async destroy(): Promise<void> {
