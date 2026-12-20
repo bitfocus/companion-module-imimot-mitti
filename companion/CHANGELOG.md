@@ -43,7 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Updates from Mitti are batched, and unchanged values are no longer resent
 - Module rewritten in TypeScript
 - Action and presets: Transition on Play notes that it isn't available in Mitti 3, which sets transitions per cue
-- Bonjour: The module now announces itself to Mitti as "Bitfocus-Mitti-Module" instead of "Companion-Mitti-Module". If Mitti's OSC/UDP Controls **Feedback To** was set to the old name, select the new one.
+- Bonjour: The module now announces itself to Mitti as "Bitfocus-Mitti-Module" instead of "Companion-Mitti-Module". Existing setups keep working
 
 ### Fixed
 
