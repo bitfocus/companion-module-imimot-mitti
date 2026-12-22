@@ -320,6 +320,25 @@ describe('actions', () => {
 		)
 	})
 
+	test('force cut notes the Mitti version it requires on load and jump actions only', () => {
+		const noted = Object.entries(getActions(asInstance(createFakeInstance())))
+			.filter(([, action]) => action && action.options.some((o) => o.id === 'forceCut' && o.tooltip?.includes('3.0.3')))
+			.map(([id]) => id)
+		expect(noted.sort()).toEqual(
+			[
+				'jump_cue',
+				'jump_next',
+				'jump_prev',
+				'jump_selected',
+				'loadCueID',
+				'loadCueName',
+				'loadNextCue',
+				'loadPrevCue',
+				'loadSelectedCue',
+			].sort(),
+		)
+	})
+
 	describe('cue settings without toggle commands', () => {
 		function runWith(cues: Record<string, Record<string, number>>, options: Record<string, unknown>) {
 			const fake = createFakeInstance()

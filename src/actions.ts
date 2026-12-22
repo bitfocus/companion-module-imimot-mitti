@@ -45,6 +45,7 @@ const SimpleActions = {
 
 interface ForceCutAction extends CommandAction {
 	forceCutCommand: string
+	forceCutRequires?: string
 }
 
 // Actions with only a Force Cut option, which sends `forceCutCommand` instead of `command`.
@@ -57,36 +58,39 @@ const ForceCutActions = {
 		description: 'Requires Mitti 3.0.0',
 		command: 'selected/load',
 		forceCutCommand: 'selected/loadForceCut',
+		forceCutRequires: '3.0.3',
 	},
 	loadNextCue: {
 		name: 'Load Next Cue',
 		description: 'Requires Mitti 3.0.0',
 		command: 'next/load',
 		forceCutCommand: 'next/loadForceCut',
+		forceCutRequires: '3.0.3',
 	},
 	loadPrevCue: {
 		name: 'Load Previous Cue',
 		description: 'Requires Mitti 3.0.0',
 		command: 'previous/load',
 		forceCutCommand: 'previous/loadForceCut',
+		forceCutRequires: '3.0.3',
 	},
 	jump_prev: {
 		name: 'Jump to Previous Cue',
-		description: 'Force Cut requires Mitti 3.0.0',
 		command: 'previous/jump',
 		forceCutCommand: 'previous/jumpForceCut',
+		forceCutRequires: '3.0.3',
 	},
 	jump_next: {
 		name: 'Jump to Next Cue',
-		description: 'Force Cut requires Mitti 3.0.0',
 		command: 'next/jump',
 		forceCutCommand: 'next/jumpForceCut',
+		forceCutRequires: '3.0.3',
 	},
 	jump_selected: {
 		name: 'Jump to Selected Cue',
-		description: 'Force Cut requires Mitti 3.0.0',
 		command: 'selected/jump',
 		forceCutCommand: 'selected/jumpForceCut',
+		forceCutRequires: '3.0.3',
 	},
 } as const satisfies Record<string, ForceCutAction>
 
@@ -339,12 +343,15 @@ function stateCommand(commands: StateAction['commands'], state: string): string 
 	return Object.hasOwn(commands, state) ? commands[state as keyof StateAction['commands']] : undefined
 }
 
-const forceCutOption: CompanionInputFieldCheckbox<'forceCut'> = {
-	type: 'checkbox',
-	label: 'Force Cut',
-	tooltip: 'Use an instant cut, regardless of whether a transition is enabled',
-	id: 'forceCut',
-	default: false,
+function forceCutOption(requires: string | null): CompanionInputFieldCheckbox<'forceCut'> {
+	const tooltip = 'Use an instant cut, regardless of whether a transition is enabled'
+	return {
+		type: 'checkbox',
+		label: 'Force Cut',
+		tooltip: requires ? `${tooltip}. Requires Mitti ${requires}` : tooltip,
+		id: 'forceCut',
+		default: false,
+	}
 }
 
 // The setting reported for the cue an action targets, where Mitti reports one
@@ -411,13 +418,16 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 					self.api.sendCommand(command)
 				},
 			})),
-			...mapActions(ForceCutActions, ({ command, forceCutCommand, ...definition }: ForceCutAction) => ({
-				...definition,
-				options: [forceCutOption],
-				callback: (action) => {
-					self.api.sendCommand(action.options.forceCut ? forceCutCommand : command)
-				},
-			})),
+			...mapActions(
+				ForceCutActions,
+				({ command, forceCutCommand, forceCutRequires, ...definition }: ForceCutAction) => ({
+					...definition,
+					options: [forceCutOption(forceCutRequires ?? null)],
+					callback: (action) => {
+						self.api.sendCommand(action.options.forceCut ? forceCutCommand : command)
+					},
+				}),
+			),
 			...mapActions(CueActions, ({ command, ...definition }) => ({
 				...definition,
 				options: [cueOption],
@@ -469,8 +479,7 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 			})),
 			jump_cue: {
 				name: 'Jump to Cue',
-				description: 'Force Cut requires Mitti 3.0.0',
-				options: [cueOption, forceCutOption],
+				options: [cueOption, forceCutOption('3.0.3')],
 				callback: (action) => {
 					const cueID = conformCueID(action.options.cuenumber)
 					if (!cueID) return
@@ -503,7 +512,7 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						id: 'cuenumber',
 						default: '1',
 					},
-					forceCutOption,
+					forceCutOption(null),
 				],
 				callback: (action) => {
 					const cueID = conformCueID(action.options.cuenumber)
@@ -528,7 +537,7 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						max: 999,
 						asInteger: true,
 					},
-					forceCutOption,
+					forceCutOption(null),
 				],
 				callback: (action) => {
 					const index = action.options.index
@@ -552,7 +561,7 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						label: 'Cue Name',
 						id: 'string',
 					},
-					forceCutOption,
+					forceCutOption(null),
 				],
 				callback: (action) => {
 					const value = textValue(action.options.string)
@@ -575,7 +584,7 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						id: 'cuenumber',
 						default: '1',
 					},
-					forceCutOption,
+					forceCutOption('3.0.3'),
 				],
 				callback: (action) => {
 					const cueID = conformCueID(action.options.cuenumber)
@@ -593,7 +602,7 @@ export function getActions(self: MittiInstance): CompanionActionDefinitions<Acti
 						label: 'Cue Name',
 						id: 'string',
 					},
-					forceCutOption,
+					forceCutOption('3.0.3'),
 				],
 				callback: (action) => {
 					const value = textValue(action.options.string)
