@@ -24,7 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Feedback: Flipped Vertically
   - Variable: `audio_countdown`
   - Variables: `currentCuePreservePitch`, `currentCueFlipH` and `currentCueFlipV`
-  - Force Cut option for the Load actions, Jump to Cue and Jump to Previous / Next / Selected Cue
+  - Force Cut option for the Load actions, Jump to Cue and Jump to Previous / Next / Selected Cue (requires Mitti 3.0.3)
   - Presets for loading cues, the Audio Countdown, Preserve Pitch and Flip
 - Variables: `cueTimeLeft_total_seconds`, `cueTimeElapsed_total_seconds` and `currentCueTRT_total_seconds`, for calculations and progress bars
 

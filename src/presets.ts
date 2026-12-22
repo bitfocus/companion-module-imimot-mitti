@@ -240,6 +240,7 @@ const PrimarySections: PresetSection[] = [
 			{
 				id: 'playlistLoad',
 				name: 'Load',
+				description: 'Requires Mitti 3.0.0',
 				presets: {
 					loadPrevious: button({
 						name: 'Load Previous Cue',
@@ -653,7 +654,7 @@ const ConfigureCueTargetGroup: PresetGroup = {
 	id: 'configureCueTarget',
 	name: 'Configure a Cue Target',
 	description:
-		'Place a preset on a button. In the button editor, open Local Variables and enter the cue ID or exact cue name in the Current Value field for cue_target.',
+		'Place a preset on a button. In the button editor, open Local Variables and enter the cue ID or exact cue name in the Current Value field for cue_target. The Load presets require Mitti 3.0.0.',
 	presets: {
 		playCue: cueTargetButton('Play Cue by ID', 'Play by ID', {
 			actionId: 'play_cue',
@@ -773,6 +774,7 @@ const OutputsSection: PresetSection = {
 		{
 			id: 'audioCountdown',
 			name: 'Audio Countdown',
+			description: 'Requires Mitti 3.0.3',
 			presets: {
 				audioCountdownActive: button({
 					name: 'Audio Countdown - Status / Toggle',
